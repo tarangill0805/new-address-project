@@ -1,0 +1,33 @@
+pipeline {
+  agent any
+  environment {
+    IMAGE = "new-address"
+    CONTAINER = "new-address"
+  }
+  stages {
+    stage('Checkout') {
+      steps { checkout scm }
+    }
+    stage('Build image') {
+      steps { sh 'docker build -t $IMAGE:${BUILD_NUMBER} -t $IMAGE:latest .' }
+    }
+    stage('Deploy') {
+      steps {
+        withCredentials([string(credentialsId: 'flask-secret-key', variable: 'SECRET')]) {
+          sh '''
+            docker rm -f $CONTAINER || true
+            docker run -d --name $CONTAINER --restart unless-stopped \
+              -p 80:5000 \
+              -e FLASK_SECRET_KEY=$SECRET \
+              -e DB_PATH=/data/new_address.db \
+              -v new_address_data:/data \
+              $IMAGE:latest
+          '''
+        }
+      }
+    }
+    stage('Health check') {
+      steps { sh 'sleep 5 && curl -f http://localhost/health' }
+    }
+  }
+}
