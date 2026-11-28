@@ -1,10 +1,11 @@
 from flask import Flask, render_template, request, redirect, url_for, flash
+import os
 import sqlite3
 from pathlib import Path
 
 app = Flask(__name__)
-app.secret_key = "change-this-secret-key"
-DB_PATH = Path(__file__).with_name("new_address.db")
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-only-key")
+DB_PATH = Path(os.environ.get("DB_PATH", Path(__file__).with_name("new_address.db")))
 
 def get_db():
     conn = sqlite3.connect(DB_PATH)
@@ -53,6 +54,7 @@ def enquiry():
 def health():
     return {"status": "ok", "app": "New Address"}
 
+init_db()
+
 if __name__ == "__main__":
-    init_db()
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=False)
