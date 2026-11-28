@@ -1,5 +1,5 @@
 pipeline {
-  agent any
+  agent { label 'worker' }
   environment {
     IMAGE = "new-address"
     CONTAINER = "new-address"
@@ -28,6 +28,9 @@ pipeline {
     }
     stage('Health check') {
       steps { sh 'sleep 5 && curl -f http://localhost/health' }
+    }
+    stage('Cleanup') {
+      steps { sh 'docker image prune -f' }
     }
   }
 }
